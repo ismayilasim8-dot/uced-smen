@@ -3,7 +3,6 @@ name: Build APK
 on:
   push:
     branches: [ main ]
-    tags: [ 'v*' ]
   workflow_dispatch:
 
 permissions:
@@ -24,13 +23,19 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
-      - name: Version from tag
+      - name: Version from VERSION file
         id: ver
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          VER=$(tr -d ' \n\r' < VERSION)
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          if gh release view "v$VER" >/dev/null 2>&1; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "Release v$VER already exists - build only"
           else
-            echo "version=0.0.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+            echo "release=true" >> "$GITHUB_OUTPUT"
+            echo "New version v$VER - will publish a release"
           fi
 
       - name: Signing key
@@ -64,18 +69,20 @@ jobs:
           path: out/*.apk
 
       - name: Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.ver.outputs.release == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          HAS_KEY: ${{ secrets.KEYSTORE_BASE64 != '' }}
         run: |
-          NOTES_FILE=$(mktemp)
-          if [ -f "release-notes/${GITHUB_REF_NAME}.md" ]; then
-            cp "release-notes/${GITHUB_REF_NAME}.md" "$NOTES_FILE"
-          else
-            echo "Версия ${GITHUB_REF_NAME#v}" > "$NOTES_FILE"
-          fi
-          if [ -z "${{ secrets.KEYSTORE_BASE64 }}" ]; then
-            echo "Release key is missing - refusing to publish a release signed with a debug key" >&2
+          TAG="v${{ steps.ver.outputs.version }}"
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::error::Release key is missing - refusing to publish a release signed with a debug key"
             exit 1
           fi
-          gh release create "$GITHUB_REF_NAME" out/*.apk --title "Версия ${GITHUB_REF_NAME#v}" --notes-file "$NOTES_FILE"
+          NOTES_FILE=$(mktemp)
+          if [ -f "release-notes/$TAG.md" ]; then
+            cp "release-notes/$TAG.md" "$NOTES_FILE"
+          else
+            echo "Версия ${{ steps.ver.outputs.version }}" > "$NOTES_FILE"
+          fi
+          gh release create "$TAG" out/*.apk --target "$GITHUB_SHA" --title "Версия ${{ steps.ver.outputs.version }}" --notes-file "$NOTES_FILE"
