@@ -97,7 +97,7 @@ fun T(
         style = TextStyle(
             fontSize = size, color = color, fontWeight = weight, lineHeight = lineHeight,
             fontFamily = if (digits) Digits else null,
-            textAlign = if (center) androidx.compose.ui.text.style.TextAlign.Center else null,
+            textAlign = if (center) androidx.compose.ui.text.style.TextAlign.Center else androidx.compose.ui.text.style.TextAlign.Unspecified,
         ),
         maxLines = maxLines,
     )
