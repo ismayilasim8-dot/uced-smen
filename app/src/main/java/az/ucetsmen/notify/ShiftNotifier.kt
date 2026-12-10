@@ -144,10 +144,7 @@ class ShiftActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         Repo.reload(context)
         when (intent.action) {
-            ShiftNotifier.ACTION_END -> {
-                Repo.endShift()
-                ShiftNotifier.cancel(context)
-            }
+            ShiftNotifier.ACTION_END -> ShiftController.end(context)
             ShiftNotifier.ACTION_DISMISS -> ShiftNotifier.dismissReminder(context)
         }
     }
@@ -164,5 +161,6 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         Repo.reload(context)
         if (Repo.data.current != null) ShiftNotifier.show(context)
+        PlanScheduler.schedule(context)
     }
 }

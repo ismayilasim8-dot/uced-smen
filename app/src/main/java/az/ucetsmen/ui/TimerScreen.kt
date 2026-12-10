@@ -59,7 +59,7 @@ import kotlin.math.sin
 private val hhmm = DateTimeFormatter.ofPattern("HH:mm")
 
 @Composable
-fun TimerScreen(onStart: () -> Unit, onEnd: () -> Unit, onEditStart: () -> Unit, onSettings: () -> Unit) {
+fun TimerScreen(onStart: () -> Unit, onEnd: () -> Unit, onEditStart: () -> Unit, onSettings: () -> Unit, onPlan: () -> Unit) {
     val s = LocalStr.current
     val data = Repo.data
     val shift = data.current
@@ -102,7 +102,10 @@ fun TimerScreen(onStart: () -> Unit, onEnd: () -> Unit, onEditStart: () -> Unit,
                 Column(Modifier.height(60.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) {
                     if (!r) {
                         T(s.notWorkedToday, 15.sp, C.text2)
-                        T(s.tapCircle, 13.sp, Color(0xFF6E6E6E))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(Ic.faceId, null, tint = C.accentHi, modifier = Modifier.size(16.dp))
+                            T(s.hintBefore, 13.sp, C.accentHi, FontWeight.SemiBold)
+                        }
                     } else {
                         Row(
                             Modifier.clip(RoundedCornerShape(20.dp)).background(Color(0xFF13261A)).padding(horizontal = 14.dp, vertical = 6.dp),
@@ -127,8 +130,10 @@ fun TimerScreen(onStart: () -> Unit, onEnd: () -> Unit, onEditStart: () -> Unit,
             )
 
             AnimatedContent(targetState = running, transitionSpec = { (fadeIn(tween(350)) + scaleIn(tween(350), 0.94f)) togetherWith fadeOut(tween(150)) }, label = "bottom") { r ->
-                Box(Modifier.fillMaxWidth().height(72.dp), contentAlignment = Alignment.Center) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (!r) {
+                        val next = data.upcomingPlans(now).firstOrNull()
+                        if (next != null) NextShiftCard(next, data.profile.position.rate, onPlan)
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             SummaryTile(s.week, s.durMs(weekMs), Modifier.weight(1f))
                             SummaryTile(s.month, s.durMs(monthMs), Modifier.weight(1f))
@@ -138,10 +143,39 @@ fun TimerScreen(onStart: () -> Unit, onEnd: () -> Unit, onEditStart: () -> Unit,
                             SecondaryButton(s.editStart, Modifier.weight(1f), height = 60.dp, icon = Ic.pen, onClick = onEditStart)
                             PrimaryButton(s.endShift, Modifier.weight(1.4f), height = 60.dp, onClick = onEnd)
                         }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(Ic.faceId, null, tint = C.text3, modifier = Modifier.size(15.dp))
+                            T(s.hintAfter, 12.sp, C.text3)
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun NextShiftCard(p: az.ucetsmen.data.Plan, rate: Double, onClick: () -> Unit) {
+    val s = LocalStr.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(C.surface)
+            .border(1.dp, C.line, RoundedCornerShape(16.dp))
+            .pressable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(C.greenBg), contentAlignment = Alignment.Center) {
+            Icon(Ic.calendar, null, tint = C.green, modifier = Modifier.size(20.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            T(s.nextShift + " · " + s.relDay(p.date), 12.sp, C.text2, maxLines = 1)
+            T(p.range(), 16.sp, C.text, FontWeight.SemiBold, digits = true)
+        }
+        T(s.money(p.durationMin / 60.0 * rate) + " ₼", 15.sp, C.green, FontWeight.SemiBold, digits = true)
     }
 }
 

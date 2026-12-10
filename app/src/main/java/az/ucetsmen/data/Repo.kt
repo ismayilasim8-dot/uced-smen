@@ -63,9 +63,9 @@ object Repo {
     }
 
     // ---------- shifts ----------
-    fun startShift(at: Long = System.currentTimeMillis()): Shift {
+    fun startShift(at: Long = System.currentTimeMillis(), manual: Boolean = false): Shift {
         data.current?.let { return it }
-        val s = Shift(id = at, start = at, end = null, rate = data.profile.position.rate)
+        val s = Shift(id = newId(), start = at, end = null, manual = manual, rate = data.profile.position.rate)
         update { it.copy(shifts = it.shifts + s) }
         return s
     }
@@ -82,9 +82,23 @@ object Repo {
 
     fun delete(id: Long) = update { d -> d.copy(shifts = d.shifts.filterNot { it.id == id }) }
 
+    // ---------- schedule ----------
+    /** One plan per day: saving a plan for a day replaces the previous one. */
+    fun savePlan(plan: Plan) = update { d ->
+        d.copy(plans = d.plans.filterNot { it.id == plan.id || it.day == plan.day } + plan)
+    }
+
+    fun deletePlan(id: Long) = update { d -> d.copy(plans = d.plans.filterNot { it.id == id }) }
+
+    /** Remove plans older than 60 days so the file stays small. */
+    fun prunePlans() {
+        val limit = LocalDate.now().minusDays(60).toEpochDay()
+        if (data.plans.any { it.day < limit }) update { d -> d.copy(plans = d.plans.filter { it.day >= limit }) }
+    }
+
     fun newId(): Long {
         var id = System.currentTimeMillis()
-        while (data.shifts.any { it.id == id }) id++
+        while (data.shifts.any { it.id == id } || data.plans.any { it.id == id }) id++
         return id
     }
 
@@ -102,6 +116,17 @@ object Repo {
             put("reminderHours", s.reminderHours); put("updateSnoozeUntil", s.updateSnoozeUntil)
             put("skippedVersion", s.skippedVersion); put("batteryHintShown", s.batteryHintShown)
             put("promotionShown", s.promotionShown)
+            put("dndEnabled", s.dndEnabled); put("dndByApp", s.dndByApp)
+            put("tutorialDone", s.tutorialDone); put("planRemindMin", s.planRemindMin)
+            put("lateRemind", s.lateRemind)
+        })
+        put("plans", JSONArray().apply {
+            d.plans.forEach { p ->
+                put(JSONObject().apply {
+                    put("id", p.id); put("day", p.day); put("startMin", p.startMin)
+                    put("endMin", p.endMin); put("note", p.note)
+                })
+            }
         })
         put("shifts", JSONArray().apply {
             d.shifts.forEach { s ->
@@ -117,6 +142,7 @@ object Repo {
         val p = o.optJSONObject("profile") ?: JSONObject()
         val s = o.optJSONObject("settings") ?: JSONObject()
         val arr = o.optJSONArray("shifts") ?: JSONArray()
+        val plansArr = o.optJSONArray("plans") ?: JSONArray()
         val def = Settings()
         return AppData(
             profile = Profile(
@@ -133,7 +159,19 @@ object Repo {
                 skippedVersion = s.optString("skippedVersion"),
                 batteryHintShown = s.optBoolean("batteryHintShown"),
                 promotionShown = s.optBoolean("promotionShown", true),
+                dndEnabled = s.optBoolean("dndEnabled", true),
+                dndByApp = s.optBoolean("dndByApp", false),
+                tutorialDone = s.optBoolean("tutorialDone", false),
+                planRemindMin = s.optInt("planRemindMin", def.planRemindMin),
+                lateRemind = s.optBoolean("lateRemind", true),
             ),
+            plans = (0 until plansArr.length()).mapNotNull { i ->
+                val j = plansArr.optJSONObject(i) ?: return@mapNotNull null
+                Plan(
+                    id = j.optLong("id"), day = j.optLong("day"),
+                    startMin = j.optInt("startMin"), endMin = j.optInt("endMin"), note = j.optString("note"),
+                )
+            },
             shifts = (0 until arr.length()).mapNotNull { i ->
                 val j = arr.optJSONObject(i) ?: return@mapNotNull null
                 Shift(

@@ -23,6 +23,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,7 +61,7 @@ fun openBattery(ctx: Context) {
 }
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onEditProfile: () -> Unit, onCheckUpdate: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onEditProfile: () -> Unit, onCheckUpdate: () -> Unit, onTutorial: () -> Unit) {
     val s = LocalStr.current
     val ctx = LocalContext.current
     val d = Repo.data
@@ -106,6 +109,33 @@ fun SettingsScreen(onBack: () -> Unit, onEditProfile: () -> Unit, onCheckUpdate:
                 Stepper(s.goalHoursLabel, d.settings.goalHours, 10, 400, 5) { v -> Repo.setSettings { it.copy(goalHours = v) } }
                 Stepper(s.normHoursLabel, d.settings.normHours, 1, 16, 1) { v -> Repo.setSettings { it.copy(normHours = v) } }
                 Stepper(s.reminderLabel, d.settings.reminderHours, 6, 24, 1) { v -> Repo.setSettings { it.copy(reminderHours = v) } }
+            }
+        }
+
+        Section(s.dndTitle) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    T(s.dndText, 13.sp, C.text2, lineHeight = 18.sp, modifier = Modifier.weight(1f))
+                    HSpace(10.dp)
+                    Switch(
+                        checked = d.settings.dndEnabled,
+                        onCheckedChange = { v -> Repo.setSettings { it.copy(dndEnabled = v) } },
+                        colors = SwitchDefaults.colors(checkedTrackColor = C.accent, checkedThumbColor = Color.White),
+                    )
+                }
+                if (d.settings.dndEnabled) DndGrantButton()
+            }
+        }
+
+        Section(null) {
+            Row(Modifier.fillMaxWidth().pressable(onClick = onTutorial), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Ic.help, null, tint = C.accentHi, modifier = Modifier.size(22.dp))
+                HSpace(12.dp)
+                Column(Modifier.weight(1f)) {
+                    T(s.howTo, 15.sp, C.text, FontWeight.SemiBold)
+                    T(s.hintBefore, 12.sp, C.text2)
+                }
+                Icon(Ic.right, null, tint = C.text3, modifier = Modifier.size(18.dp))
             }
         }
 

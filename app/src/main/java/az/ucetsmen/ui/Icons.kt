@@ -54,5 +54,19 @@ object Ic {
     val arrowRight by lazy { stroke("arrowRight", "M5,12h14M13,6l6,6 -6,6", width = 2.4f) }
     val trash by lazy { stroke("trash", "M4,7h16M9,7V4h6v3M6,7l1,13h10l1,-13") }
     val bell by lazy { stroke("bell", CIRCLE13, "M12,9v4l2,2M5,3L2,6M19,3l3,3", width = 2.2f) }
+    val share by lazy {
+        stroke("share", "M3,12a3,3 0 1,0 6,0a3,3 0 1,0 -6,0", "M15,6a3,3 0 1,0 6,0a3,3 0 1,0 -6,0", "M15,18a3,3 0 1,0 6,0a3,3 0 1,0 -6,0", "M8.7,10.7l6.6,-3.4M8.7,13.3l6.6,3.4")
+    }
+    val copy by lazy { stroke("copy", "M9,9h11v11H9z", "M15,9V4H4v11h5") }
+    val faceId by lazy {
+        stroke(
+            "faceId", "M4,8V6a2,2 0 0,1 2,-2h2M4,16v2a2,2 0 0,0 2,2h2M16,4h2a2,2 0 0,1 2,2v2M16,20h2a2,2 0 0,0 2,-2v-2",
+            "M9,10v0.01M15,10v0.01M9.5,15a3.5,3.5 0 0,0 5,0",
+        )
+    }
+    val calendar by lazy { stroke("calendar", "M4,7a2,2 0 0,1 2,-2h12a2,2 0 0,1 2,2v12a2,2 0 0,1 -2,2H6a2,2 0 0,1 -2,-2z", "M16,3v4M8,3v4M4,11h16") }
+    val moon by lazy { stroke("moon", "M12,3a7.5,7.5 0 0,0 8.3,12.4A9,9 0 1,1 12,3z") }
+    val help by lazy { stroke("help", "M3,12a9,9 0 1,0 18,0a9,9 0 1,0 -18,0", "M9.5,9a2.5,2.5 0 1,1 3.5,2.3c-0.6,0.3 -1,0.9 -1,1.7M12,17v0.01") }
+    val hand by lazy { stroke("hand", "M8,13V5.5a1.5,1.5 0 0,1 3,0V12M11,11.5v-2a1.5,1.5 0 0,1 3,0V12M14,10.5a1.5,1.5 0 0,1 3,0V12M17,11.5a1.5,1.5 0 0,1 3,0V16a6,6 0 0,1 -6,6h-2a6,6 0 0,1 -5,-2.7L4.4,15.4a1.5,1.5 0 0,1 2.4,-1.8L8,15") }
     val battery by lazy { stroke("battery", "M7,4h10a1,1 0 0,1 1,1v15a1,1 0 0,1 -1,1H7a1,1 0 0,1 -1,-1V5a1,1 0 0,1 1,-1zM10,2h4M12,9l-2,4h4l-2,4") }
 }

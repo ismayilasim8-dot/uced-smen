@@ -64,7 +64,7 @@ fun AppData.earnedBetween(from: LocalDate, toExcl: LocalDate, now: Long): Double
     shifts.filter { !it.day.isBefore(from) && it.day.isBefore(toExcl) }.sumOf { it.earned(now) }
 
 @Composable
-fun StatsScreen(onDay: (LocalDate) -> Unit) {
+fun StatsScreen(onDay: (LocalDate) -> Unit, onPlanDay: (LocalDate) -> Unit) {
     val s = LocalStr.current
     var view by rememberSaveable { mutableIntStateOf(0) }
     Column(
@@ -84,7 +84,7 @@ fun StatsScreen(onDay: (LocalDate) -> Unit) {
         ) { v ->
             when (v) {
                 0 -> WeekView()
-                1 -> MonthView(onDay)
+                1 -> MonthView(onDay, onPlanDay)
                 else -> YearView()
             }
         }
@@ -194,7 +194,7 @@ private fun BarChart(values: List<Float>, labels: List<String>, xLabels: List<St
 }
 
 @Composable
-private fun MonthView(onDay: (LocalDate) -> Unit) {
+private fun MonthView(onDay: (LocalDate) -> Unit, onPlanDay: (LocalDate) -> Unit) {
     val s = LocalStr.current
     val data = Repo.data
     val now = rememberNow(60_000L)
@@ -275,7 +275,12 @@ private fun MonthView(onDay: (LocalDate) -> Unit) {
                         for (i in 0 until 7) {
                             val d = week.getOrNull(i)
                             Box(Modifier.weight(1f)) {
-                                if (d != null) DayCell(d, byDay[d] ?: 0L, d.isAfter(today), d == today) { onDay(d) }
+                                if (d != null) {
+                                    val plan = data.planOn(d)
+                                    DayCell(d, byDay[d] ?: 0L, d.isAfter(today), d == today, plan?.durationMin?.toLong()) {
+                                        if (d.isAfter(today) || (d == today && (byDay[d] ?: 0L) == 0L && plan != null)) onPlanDay(d) else onDay(d)
+                                    }
+                                }
                             }
                         }
                     }
@@ -283,6 +288,12 @@ private fun MonthView(onDay: (LocalDate) -> Unit) {
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
                     Legend(C.surface3, s.legendOff); Legend(Color(0xFF6A272A), s.legendLow)
                     Legend(Color(0xFFB23A3F), s.legendMid); Legend(C.accent, s.legendHigh)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).border(1.5.dp, C.accent, RoundedCornerShape(3.dp)))
+                        T(s.planned, 11.sp, C.text2)
+                    }
                 }
             }
         }
@@ -307,7 +318,7 @@ private fun MonthView(onDay: (LocalDate) -> Unit) {
 }
 
 @Composable
-private fun DayCell(d: LocalDate, min: Long, future: Boolean, today: Boolean, onClick: () -> Unit) {
+private fun DayCell(d: LocalDate, min: Long, future: Boolean, today: Boolean, plannedMin: Long?, onClick: () -> Unit) {
     val s = LocalStr.current
     val bg = when {
         future -> C.surface
@@ -322,14 +333,21 @@ private fun DayCell(d: LocalDate, min: Long, future: Boolean, today: Boolean, on
             .height(38.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(bg)
-            .let { if (today) it.border(2.dp, C.green, RoundedCornerShape(10.dp)) else it }
-            .pressable(enabled = !future, onClick = onClick),
+            .let {
+                when {
+                    today -> it.border(2.dp, C.green, RoundedCornerShape(10.dp))
+                    future && plannedMin != null -> it.border(1.5.dp, C.accent.copy(alpha = 0.7f), RoundedCornerShape(10.dp))
+                    else -> it
+                }
+            }
+            .pressable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         val fg = if (min == 0L || future) C.text3 else Color.White
         T(d.dayOfMonth.toString(), 12.sp, fg, FontWeight.SemiBold, lineHeight = 14.sp)
         if (min > 0) T(s.hm(min), 9.sp, fg.copy(alpha = 0.85f), lineHeight = 11.sp)
+        else if (plannedMin != null) T(s.hm(plannedMin), 9.sp, C.accentHi, lineHeight = 11.sp)
     }
 }
 

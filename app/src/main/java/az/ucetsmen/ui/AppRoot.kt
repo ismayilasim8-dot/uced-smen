@@ -66,6 +66,8 @@ import androidx.compose.ui.unit.sp
 import az.ucetsmen.data.Position
 import az.ucetsmen.data.Repo
 import az.ucetsmen.i18n.stringsFor
+import az.ucetsmen.notify.PlanScheduler
+import az.ucetsmen.notify.ShiftController
 import az.ucetsmen.notify.ShiftNotifier
 import az.ucetsmen.update.Release
 import az.ucetsmen.update.Updater
@@ -79,7 +81,8 @@ private const val R_REG = "reg"
 private const val R_MAIN = "main"
 private const val R_EDIT = "edit"
 private const val R_SETTINGS = "settings"
-private val order = listOf(R_LANG, R_REG, R_MAIN, R_EDIT, R_SETTINGS)
+private const val R_TUT = "tutorial"
+private val order = listOf(R_LANG, R_REG, R_TUT, R_MAIN, R_EDIT, R_SETTINGS)
 
 @Composable
 fun AppRoot() {
@@ -93,6 +96,7 @@ fun AppRoot() {
             when {
                 data.settings.lang.isEmpty() -> R_LANG
                 !data.profile.registered -> R_REG
+                !data.settings.tutorialDone -> R_TUT
                 else -> R_MAIN
             }
         )
@@ -105,7 +109,8 @@ fun AppRoot() {
     var toast by remember { mutableStateOf<String?>(null) }
     var batteryHint by remember { mutableStateOf(false) }
 
-    val pager = rememberPagerState { 3 }
+    val pager = rememberPagerState { 4 }
+    var planReq by remember { mutableStateOf<Long?>(null) }
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         ShiftNotifier.show(ctx)
     }
@@ -115,9 +120,8 @@ fun AppRoot() {
     fun showToast(t: String) { toast = t; scope.launch { delay(2500); if (toast == t) toast = null } }
 
     fun startShift() {
-        Repo.startShift()
+        ShiftController.start(ctx)
         if (Build.VERSION.SDK_INT >= 33 && !ShiftNotifier.canPost(ctx)) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        else ShiftNotifier.show(ctx)
         if (isXiaomi && !Repo.data.settings.batteryHintShown) batteryHint = true
     }
 
@@ -137,10 +141,12 @@ fun AppRoot() {
 
     LaunchedEffect(Unit) {
         Repo.checkPromotion()
+        Repo.prunePlans()
+        PlanScheduler.schedule(ctx)
         if (route == R_MAIN) { delay(1500); checkUpdate(false) }
     }
 
-    BackHandler(enabled = route == R_EDIT || route == R_SETTINGS || (route == R_REG && fromSettings)) {
+    BackHandler(enabled = route == R_EDIT || route == R_SETTINGS || (route == R_REG && fromSettings) || (route == R_TUT && Repo.data.settings.tutorialDone)) {
         when (route) {
             R_REG -> { fromSettings = false; go(R_SETTINGS) }
             else -> go(R_MAIN)
@@ -162,13 +168,16 @@ fun AppRoot() {
                     when (r) {
                         R_LANG -> LangScreen { go(if (Repo.data.profile.registered) R_MAIN else R_REG) }
                         R_REG -> RegisterScreen {
-                            if (fromSettings) { fromSettings = false; go(R_SETTINGS) } else go(R_MAIN)
+                            if (fromSettings) { fromSettings = false; go(R_SETTINGS) }
+                            else go(if (Repo.data.settings.tutorialDone) R_MAIN else R_TUT)
                         }
+                        R_TUT -> TutorialScreen { go(R_MAIN) }
                         R_EDIT -> EditShiftScreen(editId, editDay) { go(R_MAIN) }
                         R_SETTINGS -> SettingsScreen(
                             onBack = { go(R_MAIN) },
                             onEditProfile = { fromSettings = true; go(R_REG) },
                             onCheckUpdate = { checkUpdate(true) },
+                            onTutorial = { go(R_TUT) },
                         )
                         else -> MainPager(
                             pager = pager,
@@ -182,6 +191,9 @@ fun AppRoot() {
                                 val sh = Repo.data.shifts.filter { it.day == d }.minByOrNull { it.start }
                                 edit(sh?.id, d)
                             },
+                            onPlanDay = { d -> planReq = d.toEpochDay(); scope.launch { pager.animateScrollToPage(2) } },
+                            planReq = planReq,
+                            onPlanReqDone = { planReq = null },
                         )
                     }
                 }
@@ -248,11 +260,14 @@ fun AppRoot() {
                     containerColor = C.surface,
                     title = { Text(strings.endConfirmTitle, color = C.text) },
                     text = {
-                        if (cur != null) Text(strings.endConfirmText(strings.durMs(cur.durationMs(now)), strings.money(cur.earned(now))), color = C.text2)
+                        if (cur != null) Text(
+                            strings.endConfirmText(strings.durMs(cur.durationMs(now)), strings.money(cur.earned(now))) + "\n\n" + strings.endFaceId,
+                            color = C.text2,
+                        )
                     },
                     confirmButton = {
                         TextButton(onClick = {
-                            Repo.endShift(); ShiftNotifier.cancel(ctx); askEnd = false
+                            ShiftController.end(ctx); askEnd = false
                         }) { Text(strings.endShift, color = C.accentHi, fontWeight = FontWeight.SemiBold) }
                     },
                     dismissButton = { TextButton(onClick = { askEnd = false }) { Text(strings.cancel, color = C.text2) } },
@@ -301,14 +316,17 @@ private fun MainPager(
     pager: PagerState,
     onStart: () -> Unit, onEnd: () -> Unit, onEditStart: () -> Unit, onSettings: () -> Unit,
     onEdit: (Long) -> Unit, onAdd: () -> Unit, onDay: (LocalDate) -> Unit,
+    onPlanDay: (LocalDate) -> Unit, planReq: Long?, onPlanReqDone: () -> Unit,
 ) {
+    val scope = rememberCoroutineScope()
     Box(Modifier.fillMaxSize()) {
         HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1) { page ->
             val off = abs((pager.currentPage - page) + pager.currentPageOffsetFraction).coerceIn(0f, 1f)
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - off * 0.5f }) {
                 when (page) {
-                    0 -> TimerScreen(onStart, onEnd, onEditStart, onSettings)
-                    1 -> StatsScreen(onDay)
+                    0 -> TimerScreen(onStart, onEnd, onEditStart, onSettings) { scope.launch { pager.animateScrollToPage(2) } }
+                    1 -> StatsScreen(onDay, onPlanDay)
+                    2 -> PlanScreen(planReq, onPlanReqDone)
                     else -> HistoryScreen(onEdit, onAdd)
                 }
             }
@@ -322,7 +340,8 @@ private fun MainPager(
 private fun GlassBar(pager: PagerState, modifier: Modifier) {
     val s = LocalStr.current
     val scope = rememberCoroutineScope()
-    val pos = (pager.currentPage + pager.currentPageOffsetFraction).coerceIn(0f, 2f)
+    val tabs = listOf(Ic.timer to s.tabTimer, Ic.chart to s.tabStats, Ic.calendar to s.tabPlan, Ic.list to s.tabHistory)
+    val pos = (pager.currentPage + pager.currentPageOffsetFraction).coerceIn(0f, tabs.lastIndex.toFloat())
     BoxWithConstraints(
         modifier
             .navigationBarsPadding()
@@ -334,7 +353,7 @@ private fun GlassBar(pager: PagerState, modifier: Modifier) {
             .border(1.dp, Color(0x17FFFFFF), RoundedCornerShape(34.dp))
             .padding(horizontal = 6.dp, vertical = 6.dp)
     ) {
-        val w = maxWidth / 3
+        val w = maxWidth / tabs.size
         Box(
             Modifier
                 .offset(x = w * pos)
@@ -344,7 +363,7 @@ private fun GlassBar(pager: PagerState, modifier: Modifier) {
                 .background(Color(0x33E5484D))
         )
         Row(Modifier.fillMaxSize()) {
-            listOf(Ic.timer to s.tabTimer, Ic.chart to s.tabStats, Ic.list to s.tabHistory).forEachIndexed { i, (icon, label) ->
+            tabs.forEachIndexed { i, (icon, label) ->
                 val d = abs(pos - i).coerceIn(0f, 1f)
                 val col by animateColorAsState(if (d < 0.5f) C.accentHi else Color(0xFFB5B5B5), tween(250), label = "tab$i")
                 Column(

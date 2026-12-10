@@ -51,14 +51,45 @@ data class Settings(
     val skippedVersion: String = "",
     val batteryHintShown: Boolean = false,
     val promotionShown: Boolean = true,
+    /** Turn on Do Not Disturb while a shift is running. */
+    val dndEnabled: Boolean = true,
+    /** True when the app itself switched DND on, so it only switches off what it switched on. */
+    val dndByApp: Boolean = false,
+    val tutorialDone: Boolean = false,
+    /** Minutes before a planned shift to remind; 0 = off. */
+    val planRemindMin: Int = 60,
+    /** Remind when a planned shift has started but the timer is not running. */
+    val lateRemind: Boolean = true,
 )
+
+/** A shift planned for a future day. Times are minutes from midnight; end <= start means it ends the next day. */
+data class Plan(
+    val id: Long,
+    val day: Long,
+    val startMin: Int,
+    val endMin: Int,
+    val note: String = "",
+) {
+    val date: LocalDate get() = LocalDate.ofEpochDay(day)
+    val durationMin: Int get() = if (endMin > startMin) endMin - startMin else endMin + 1440 - startMin
+    val startMs: Long get() = date.atStartOfDay(zone).plusMinutes(startMin.toLong()).toInstant().toEpochMilli()
+    val endMs: Long get() = startMs + durationMin * 60_000L
+    val nightShift: Boolean get() = endMin <= startMin
+}
 
 data class AppData(
     val profile: Profile = Profile(),
     val settings: Settings = Settings(),
     val shifts: List<Shift> = emptyList(),
+    val plans: List<Plan> = emptyList(),
 ) {
     val current: Shift? get() = shifts.firstOrNull { it.running }
+
+    /** Planned shifts that have not ended yet, soonest first. */
+    fun upcomingPlans(now: Long = System.currentTimeMillis()): List<Plan> =
+        plans.filter { it.endMs > now }.sortedBy { it.startMs }
+
+    fun planOn(day: LocalDate): Plan? = plans.firstOrNull { it.day == day.toEpochDay() }
 }
 
 val zone: ZoneId get() = ZoneId.systemDefault()
