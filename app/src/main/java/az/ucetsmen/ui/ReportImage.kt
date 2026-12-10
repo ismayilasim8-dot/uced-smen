@@ -104,7 +104,7 @@ object ReportImage {
         c.drawText(s.shiftsCount + ": " + shifts, PAD, fy - 18f, paint(30f, p.text2))
         c.drawText(s.dur(totalMin), PAD, fy + 30f, paint(40f, p.text, bold))
         c.drawText("≈ " + s.money(totalMoney) + " ₼", W - PAD, fy + 30f, paint(64f, p.accent, digits, Paint.Align.RIGHT))
-        c.drawText(s.money(data.profile.position.rate) + " ₼/" + s.h, W - PAD, fy - 36f, paint(26f, p.text2, align = Paint.Align.RIGHT))
+        c.drawText(s.money(data.profile.position.rate) + " ₼/" + s.h, W - PAD, fy - 36f, paint(26f, p.text2, digits, Paint.Align.RIGHT))
         val gen = s.appName + " · " + LocalDate.now().let { "${it.dayOfMonth}.${"%02d".format(it.monthValue)}.${it.year}" }
         c.drawText(gen, W / 2f, h - 36f, paint(22f, p.text3, align = Paint.Align.CENTER))
         return bmp
