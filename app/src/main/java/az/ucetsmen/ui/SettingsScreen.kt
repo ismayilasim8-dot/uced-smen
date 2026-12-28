@@ -61,7 +61,7 @@ fun openBattery(ctx: Context) {
 }
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onEditProfile: () -> Unit, onCheckUpdate: () -> Unit, onTutorial: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onEditProfile: () -> Unit, onCheckUpdate: () -> Unit, onTutorial: () -> Unit, onCalc: () -> Unit) {
     val s = LocalStr.current
     val ctx = LocalContext.current
     val d = Repo.data
@@ -124,6 +124,18 @@ fun SettingsScreen(onBack: () -> Unit, onEditProfile: () -> Unit, onCheckUpdate:
                     )
                 }
                 if (d.settings.dndEnabled) DndGrantButton()
+            }
+        }
+
+        Section(null) {
+            Row(Modifier.fillMaxWidth().pressable(onClick = onCalc), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Ic.calc, null, tint = C.green, modifier = Modifier.size(22.dp))
+                HSpace(12.dp)
+                Column(Modifier.weight(1f)) {
+                    T(s.calcTitle, 15.sp, C.text, FontWeight.SemiBold)
+                    T(s.calcModes.joinToString(" · "), 12.sp, C.text2)
+                }
+                Icon(Ic.right, null, tint = C.text3, modifier = Modifier.size(18.dp))
             }
         }
 

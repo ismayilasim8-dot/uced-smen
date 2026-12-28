@@ -64,7 +64,7 @@ fun AppData.earnedBetween(from: LocalDate, toExcl: LocalDate, now: Long): Double
     shifts.filter { !it.day.isBefore(from) && it.day.isBefore(toExcl) }.sumOf { it.earned(now) }
 
 @Composable
-fun StatsScreen(onDay: (LocalDate) -> Unit, onPlanDay: (LocalDate) -> Unit) {
+fun StatsScreen(onDay: (LocalDate) -> Unit, onPlanDay: (LocalDate) -> Unit, onCalc: () -> Unit, onRecap: (YearMonth) -> Unit) {
     val s = LocalStr.current
     var view by rememberSaveable { mutableIntStateOf(0) }
     Column(
@@ -75,7 +75,10 @@ fun StatsScreen(onDay: (LocalDate) -> Unit, onPlanDay: (LocalDate) -> Unit) {
             .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 110.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        ScreenTitle(s.stats)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ScreenTitle(s.stats, Modifier.weight(1f))
+            RoundIconButton(Ic.calc, s.calcTitle, onClick = onCalc)
+        }
         Segmented(listOf(s.week, s.month, s.year), view, { view = it })
         AnimatedContent(
             targetState = view,
@@ -84,7 +87,7 @@ fun StatsScreen(onDay: (LocalDate) -> Unit, onPlanDay: (LocalDate) -> Unit) {
         ) { v ->
             when (v) {
                 0 -> WeekView()
-                1 -> MonthView(onDay, onPlanDay)
+                1 -> MonthView(onDay, onPlanDay, onRecap)
                 else -> YearView()
             }
         }
@@ -194,7 +197,7 @@ private fun BarChart(values: List<Float>, labels: List<String>, xLabels: List<St
 }
 
 @Composable
-private fun MonthView(onDay: (LocalDate) -> Unit, onPlanDay: (LocalDate) -> Unit) {
+private fun MonthView(onDay: (LocalDate) -> Unit, onPlanDay: (LocalDate) -> Unit, onRecap: (YearMonth) -> Unit) {
     val s = LocalStr.current
     val data = Repo.data
     val now = rememberNow(60_000L)
@@ -218,6 +221,16 @@ private fun MonthView(onDay: (LocalDate) -> Unit, onPlanDay: (LocalDate) -> Unit
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PeriodHeader(s.monthsNom[ym.monthValue - 1], ym.year.toString(), offset > 0, { offset++ }, { offset-- })
+        if (offset > 0 && shifts > 0) {
+            Row(
+                Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(16.dp)).background(C.accentSoft)
+                    .border(1.dp, Color(0xFF5A2427), RoundedCornerShape(16.dp)).pressable { onRecap(ym) },
+                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Ic.trophy, null, tint = C.accentHi, modifier = Modifier.size(18.dp)); HSpace(8.dp)
+                T(s.monthRecap + " · " + s.monthsNom[ym.monthValue - 1], 14.sp, C.text, FontWeight.SemiBold)
+            }
+        }
         Card(color = C.greenBg, border = BorderStroke(1.dp, C.greenLine)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

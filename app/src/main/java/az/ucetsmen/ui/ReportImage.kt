@@ -129,11 +129,13 @@ object ReportImage {
         true
     }.getOrDefault(false)
 
-    fun share(ctx: Context, bmp: Bitmap, from: LocalDate, to: LocalDate, title: String) {
+    fun share(ctx: Context, bmp: Bitmap, from: LocalDate, to: LocalDate, title: String) = shareBitmap(ctx, bmp, fileName(from, to), title)
+
+    fun shareBitmap(ctx: Context, bmp: Bitmap, name: String, title: String) {
         runCatching {
             val dir = File(ctx.cacheDir, "reports").apply { mkdirs() }
             dir.listFiles()?.forEach { it.delete() }
-            val f = File(dir, fileName(from, to))
+            val f = File(dir, name)
             f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
             val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", f)
             val i = Intent(Intent.ACTION_SEND).apply {

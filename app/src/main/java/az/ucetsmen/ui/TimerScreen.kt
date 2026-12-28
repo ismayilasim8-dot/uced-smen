@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -59,7 +60,7 @@ import kotlin.math.sin
 private val hhmm = DateTimeFormatter.ofPattern("HH:mm")
 
 @Composable
-fun TimerScreen(onStart: () -> Unit, onEnd: () -> Unit, onEditStart: () -> Unit, onSettings: () -> Unit, onPlan: () -> Unit) {
+fun TimerScreen(onStart: () -> Unit, onEnd: () -> Unit, onEditStart: () -> Unit, onSettings: () -> Unit, onPlan: () -> Unit, onIphone: () -> Unit, onRecap: (java.time.YearMonth) -> Unit) {
     val s = LocalStr.current
     val data = Repo.data
     val shift = data.current
@@ -88,7 +89,24 @@ fun TimerScreen(onStart: () -> Unit, onEnd: () -> Unit, onEditStart: () -> Unit,
                 T(s.fullDate(today), 13.sp, C.text2)
                 T(s.myShifts, 22.sp, C.text, FontWeight.Bold)
             }
+            Row(
+                Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(C.blueBg).border(1.dp, C.blueLine, RoundedCornerShape(18.dp))
+                    .pressable(onClick = onIphone).padding(start = 10.dp, end = 12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(Ic.phone, null, tint = C.blue, modifier = Modifier.size(16.dp))
+                T(s.weOnIphone, 13.sp, Color(0xFFD6DEF0), FontWeight.SemiBold)
+            }
+            HSpace(10.dp)
             RoundIconButton(Ic.gear, s.settings, onClick = onSettings)
+        }
+        // Monthly recap card: first week of the month, if last month has shifts.
+        val prevYm = java.time.YearMonth.from(today).minusMonths(1)
+        val prevShifts = data.shifts.count { java.time.YearMonth.from(it.day) == prevYm && !it.running }
+        if (today.dayOfMonth <= 7 && prevShifts > 0) {
+            val prevMin = data.shifts.filter { java.time.YearMonth.from(it.day) == prevYm && !it.running }.sumOf { it.durationMs(now) } / 60_000
+            val prevMoney = data.shifts.filter { java.time.YearMonth.from(it.day) == prevYm && !it.running }.sumOf { it.earned(now) }
+            RecapCard(s.recapReady(s.monthsGen[prevYm.monthValue - 1]), s.recapCardSub(s.money(prevMoney), "${prevMin / 60} ${s.h}", s.shiftsWord(prevShifts))) { onRecap(prevYm) }
         }
         Column(
             Modifier
@@ -176,6 +194,36 @@ private fun NextShiftCard(p: az.ucetsmen.data.Plan, rate: Double, onClick: () ->
             T(p.range(), 16.sp, C.text, FontWeight.SemiBold, digits = true)
         }
         T(s.money(p.durationMin / 60.0 * rate) + " ₼", 15.sp, C.green, FontWeight.SemiBold, digits = true)
+    }
+}
+
+@Composable
+private fun RecapCard(title: String, sub: String, onClick: () -> Unit) {
+    val shine = rememberInfiniteTransition(label = "shine")
+    val x by shine.animateFloat(-0.3f, 1.6f, infiniteRepeatable(tween(3200, easing = FastOutSlowInEasing), RepeatMode.Restart), label = "sx")
+    Box(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp)) {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(C.accentSoft).border(1.dp, Color(0xFF5A2427), RoundedCornerShape(20.dp))
+                .drawWithContent {
+                    drawContent()
+                    val w = 80.dp.toPx()
+                    drawRect(
+                        Brush.horizontalGradient(listOf(Color.Transparent, Color(0x14FFFFFF), Color.Transparent), startX = x * size.width, endX = x * size.width + w),
+                        topLeft = Offset(x * size.width, 0f), size = androidx.compose.ui.geometry.Size(w, size.height),
+                    )
+                }
+                .pressable(onClick = onClick).padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(C.accent), contentAlignment = Alignment.Center) {
+                Icon(Ic.trophy, null, tint = Color.White, modifier = Modifier.size(26.dp))
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                T(title, 16.sp, C.text, FontWeight.Bold)
+                T(sub, 13.sp, Color(0xFFE8B4B6), lineHeight = 17.sp)
+            }
+            Icon(Ic.right, null, tint = Color(0xFFFF8A8A), modifier = Modifier.size(18.dp))
+        }
     }
 }
 

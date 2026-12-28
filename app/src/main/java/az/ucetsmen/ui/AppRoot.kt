@@ -82,7 +82,9 @@ private const val R_MAIN = "main"
 private const val R_EDIT = "edit"
 private const val R_SETTINGS = "settings"
 private const val R_TUT = "tutorial"
-private val order = listOf(R_LANG, R_REG, R_TUT, R_MAIN, R_EDIT, R_SETTINGS)
+private const val R_RECAP = "recap"
+private const val R_CALC = "calc"
+private val order = listOf(R_LANG, R_REG, R_TUT, R_MAIN, R_EDIT, R_SETTINGS, R_CALC, R_RECAP)
 
 @Composable
 fun AppRoot() {
@@ -108,6 +110,9 @@ fun AppRoot() {
     var update by remember { mutableStateOf<Release?>(null) }
     var toast by remember { mutableStateOf<String?>(null) }
     var batteryHint by remember { mutableStateOf(false) }
+    var recapYm by rememberSaveable { mutableStateOf("") }
+    var calcFrom by rememberSaveable { mutableStateOf(R_MAIN) }
+    var iphone by remember { mutableStateOf(false) }
 
     val pager = rememberPagerState { 4 }
     var planReq by remember { mutableStateOf<Long?>(null) }
@@ -146,9 +151,10 @@ fun AppRoot() {
         if (route == R_MAIN) { delay(1500); checkUpdate(false) }
     }
 
-    BackHandler(enabled = route == R_EDIT || route == R_SETTINGS || (route == R_REG && fromSettings) || (route == R_TUT && Repo.data.settings.tutorialDone)) {
-        when (route) {
-            R_REG -> { fromSettings = false; go(R_SETTINGS) }
+    BackHandler(enabled = iphone || route == R_EDIT || route == R_SETTINGS || (route == R_REG && fromSettings) || (route == R_TUT && Repo.data.settings.tutorialDone)) {
+        when {
+            iphone -> iphone = false
+            route == R_REG -> { fromSettings = false; go(R_SETTINGS) }
             else -> go(R_MAIN)
         }
     }
@@ -172,12 +178,15 @@ fun AppRoot() {
                             else go(if (Repo.data.settings.tutorialDone) R_MAIN else R_TUT)
                         }
                         R_TUT -> TutorialScreen { go(R_MAIN) }
+                        R_RECAP -> RecapScreen(java.time.YearMonth.parse(recapYm.ifEmpty { java.time.YearMonth.now().minusMonths(1).toString() })) { go(R_MAIN) }
+                        R_CALC -> CalcScreen(onBack = { go(calcFrom) }, onToast = { showToast(it) })
                         R_EDIT -> EditShiftScreen(editId, editDay) { go(R_MAIN) }
                         R_SETTINGS -> SettingsScreen(
                             onBack = { go(R_MAIN) },
                             onEditProfile = { fromSettings = true; go(R_REG) },
                             onCheckUpdate = { checkUpdate(true) },
                             onTutorial = { go(R_TUT) },
+                            onCalc = { calcFrom = R_SETTINGS; go(R_CALC) },
                         )
                         else -> MainPager(
                             pager = pager,
@@ -194,6 +203,9 @@ fun AppRoot() {
                             onPlanDay = { d -> planReq = d.toEpochDay(); scope.launch { pager.animateScrollToPage(2) } },
                             planReq = planReq,
                             onPlanReqDone = { planReq = null },
+                            onIphone = { iphone = true },
+                            onRecap = { ym -> recapYm = ym.toString(); go(R_RECAP) },
+                            onCalc = { calcFrom = R_MAIN; go(R_CALC) },
                         )
                     }
                 }
@@ -225,6 +237,19 @@ fun AppRoot() {
                         onSkip = { Repo.setSettings { it.copy(skippedVersion = rel.version) }; update = null },
                         onPermissionNeeded = { showToast(strings.allowInstall) },
                     )
+                }
+
+                // ----- "we are on iPhone" sheet -----
+                AnimatedVisibility(iphone, enter = fadeIn(tween(300)), exit = fadeOut(tween(250))) {
+                    Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(remember { MutableInteractionSource() }, null) { iphone = false })
+                }
+                AnimatedVisibility(
+                    iphone,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                    enter = slideInVertically(tween(450)) { it },
+                    exit = slideOutVertically(tween(300)) { it },
+                ) {
+                    IphoneSheet(onClose = { iphone = false }, onToast = { showToast(it) })
                 }
 
                 // ----- toast -----
@@ -317,6 +342,7 @@ private fun MainPager(
     onStart: () -> Unit, onEnd: () -> Unit, onEditStart: () -> Unit, onSettings: () -> Unit,
     onEdit: (Long) -> Unit, onAdd: () -> Unit, onDay: (LocalDate) -> Unit,
     onPlanDay: (LocalDate) -> Unit, planReq: Long?, onPlanReqDone: () -> Unit,
+    onIphone: () -> Unit, onRecap: (java.time.YearMonth) -> Unit, onCalc: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     Box(Modifier.fillMaxSize()) {
@@ -324,8 +350,11 @@ private fun MainPager(
             val off = abs((pager.currentPage - page) + pager.currentPageOffsetFraction).coerceIn(0f, 1f)
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - off * 0.5f }) {
                 when (page) {
-                    0 -> TimerScreen(onStart, onEnd, onEditStart, onSettings) { scope.launch { pager.animateScrollToPage(2) } }
-                    1 -> StatsScreen(onDay, onPlanDay)
+                    0 -> TimerScreen(
+                        onStart = onStart, onEnd = onEnd, onEditStart = onEditStart, onSettings = onSettings,
+                        onPlan = { scope.launch { pager.animateScrollToPage(2) } }, onIphone = onIphone, onRecap = onRecap,
+                    )
+                    1 -> StatsScreen(onDay, onPlanDay, onCalc, onRecap)
                     2 -> PlanScreen(planReq, onPlanReqDone)
                     else -> HistoryScreen(onEdit, onAdd)
                 }
