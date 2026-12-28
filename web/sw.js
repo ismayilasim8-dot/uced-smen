@@ -1,5 +1,5 @@
 // Offline cache. Bump VERSION on every release so phones pick up the new files.
-const VERSION = 'web-1.0.0';
+const VERSION = 'web-1.1.0';
 const FILES = ['./', 'index.html', 'styles.css', 'i18n.js', 'app.js', 'manifest.webmanifest',
   'fonts/space_grotesk_semibold.ttf', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon.png'];
 

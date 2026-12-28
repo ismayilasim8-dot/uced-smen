@@ -1,7 +1,7 @@
 // Учёт смен — web version for iPhone (and any phone). No frameworks, works offline.
 'use strict';
 
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const KEY = 'ucetsmen.data';
 const DAY = 864e5;
 
@@ -96,7 +96,9 @@ const IC = {
   copy: '<path d="M9 9h11v11H9zM15 9V4H4v11h5"/>', face: '<path d="M4 8V6a2 2 0 0 1 2-2h2M4 16v2a2 2 0 0 0 2 2h2M16 4h2a2 2 0 0 1 2 2v2M16 20h2a2 2 0 0 0 2-2v-2M9 10v.01M15 10v.01M9.5 15a3.5 3.5 0 0 0 5 0"/>',
   moon: '<path d="M12 3a7.5 7.5 0 0 0 8.3 12.4A9 9 0 1 1 12 3z"/>', help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17v.01"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
-  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', up: '<path d="M12 19V6M6 11l6-6 6 6"/>', home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
+  calc: '<path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 7h8v3H8zM8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01M16 17.5h.01"/>', up: '<path d="M12 19V6M6 11l6-6 6 6"/>', home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>',
   play: '<path d="M8 5.2v13.6a1 1 0 0 0 1.52.85l10.6-6.8a1 1 0 0 0 0-1.7L9.52 4.35A1 1 0 0 0 8 5.2z" fill="currentColor" stroke="none"/>',
 };
 const ic = (n, size = 20, color = 'currentColor', sw = 2) => `<svg class="ic" viewBox="0 0 24 24" style="width:${size}px;height:${size}px;color:${color};stroke-width:${sw}" aria-hidden="true">${IC[n]}</svg>`;
@@ -312,6 +314,7 @@ function timerPage() {
   return `<div class="col" style="height:100%;padding-bottom:calc(96px + var(--sab))">
     <div class="row" style="padding:20px 24px 0"><div class="grow col gap4"><span class="sub">${fullDate(t)}</span><span class="title">${s.myShifts}</span></div>
       <button class="iconbtn press" data-act="settings" aria-label="${s.settings}">${ic('gear', 20, '#D4D4D4')}</button></div>
+    ${recapCardHTML()}
     ${installTip ? `<div style="padding:12px 20px 0"><button class="banner press" style="width:100%;background:var(--blueBg);border:1px solid var(--blueLine);text-align:left" data-act="installInfo">${ic('home', 20, 'var(--blue)')}<span class="grow" style="font-size:13px;color:#D6DEF0">${s.install}</span>${ic('right', 16, 'var(--blue)')}</button></div>` : ''}
     ${long ? `<div style="padding:12px 20px 0"><div class="banner" style="background:var(--amberBg);flex-wrap:wrap"><span class="grow" style="font-size:13px;color:#F3DFAE"><b>${s.stillWorkingTitle}</b> ${s.stillWorkingText(Math.floor(shDur(cur, now) / 36e5))}</span>
       <div class="row gap8" style="width:100%"><button class="btn2 press" style="height:40px" data-act="stillOk">${s.yesWorking}</button><button class="btn press" style="height:40px" data-act="editCur">${s.fixEnd}</button></div></div></div>` : ''}
@@ -366,7 +369,7 @@ function periodHeader(title, sub, canNext, actPrev, actNext) {
 function statsPage() {
   const s = S();
   const body = statsView === 0 ? weekView() : statsView === 1 ? monthView() : yearView();
-  return `<div class="scroll pad"><div class="col gap16"><div class="title">${s.stats}</div>${seg([s.week, s.month, s.year], statsView, 'statsView')}<div class="col gap16 fade-up" key="${statsView}">${body}</div></div></div>`;
+  return `<div class="scroll pad"><div class="col gap16"><div class="row"><div class="title grow">${s.stats}</div><button class="iconbtn press" data-act="calc" aria-label="${s.calcTitle}">${ic('calc', 20, '#D4D4D4')}</button></div>${seg([s.week, s.month, s.year], statsView, 'statsView')}<div class="col gap16 fade-up" key="${statsView}">${body}</div></div></div>`;
 }
 function weekView() {
   const s = S(), byDay = minutesByDay(), start = weekStartED(todayED()) - wOff * 7, norm = D.settings.normHours;
@@ -407,6 +410,7 @@ function monthView() {
     return `<button class="d press" style="background:${bg};color:${fg};${border}" data-act="calDay" data-d="${d}">${fromED(d).getDate()}<small>${small}</small></button>`;
   })).join('');
   return `${periodHeader(mName, String(first.getFullYear()), mOff > 0, 'mPrev', 'mNext')}
+    ${mOff > 0 && inMonth.length ? `<button class="row gap8 jc press" style="height:48px;border-radius:16px;background:var(--accSoft);border:1px solid #5A2427;font-size:14px;font-weight:600" data-act="openRecap" data-y="${first.getFullYear()}" data-m="${first.getMonth()}">${ic('trophy', 18, 'var(--accHi)')}${s.monthRecap} · ${mName}</button>` : ''}
     <div class="row p14" style="background:var(--greenBg);border:1px solid var(--greenLine);border-radius:18px"><div class="grow col gap4">
       <span class="small" style="color:var(--greenText)">${s.earnedIn(mName)}</span><span class="num" style="font-size:30px;color:var(--green)">${money(earned)} ₼</span>
       <span class="small" style="color:var(--greenText)">${dur(total)} · ${s.shiftsCount.toLowerCase()}: ${inMonth.length}</span></div>
@@ -568,6 +572,7 @@ function renderSettings() {
       <button class="press" style="padding:8px 12px;border-radius:16px;border:1px solid var(--line2);font-size:13px;font-weight:600" data-act="editProfile">${s.change}</button></div>`)}
     ${sec(s.language, seg(['Русский', 'Azərbaycan'], st.lang === 'az' ? 1 : 0, 'setLang'))}
     ${sec('', `<div class="col gap14">${stepper(s.goalHoursLabel, 'goalHours', 10, 400, 5)}${stepper(s.normHoursLabel, 'normHours', 1, 16, 1)}</div>`)}
+    ${sec('', `<button class="row gap12 press" style="width:100%;text-align:left" data-act="calc">${ic('calc', 22, 'var(--green)')}<span class="grow col"><b style="font-size:15px">${s.calcTitle}</b><span class="small">${s.calcModes.join(' · ')}</span></span>${ic('right', 18, 'var(--t3)')}</button>`)}
     ${sec('', `<button class="row gap12 press" style="width:100%;text-align:left" data-act="tutorial">${ic('help', 22, 'var(--accHi)')}<span class="grow col"><b style="font-size:15px">${s.howTo}</b><span class="small">${s.hintBefore}</span></span>${ic('right', 18, 'var(--t3)')}</button>`)}
     ${sec(s.backup, `<div class="col gap12"><span class="small" style="line-height:1.45">${s.backupText}</span><div class="row gap10">
       <button class="btn2 press" style="height:46px" data-act="backupSave">${ic('export', 18)}${s.backupSave}</button>
@@ -829,6 +834,242 @@ document.addEventListener('click', (e) => {
   if (f) { e.preventDefault(); f(a, e); }
 });
 document.addEventListener('change', (e) => { const el = e.target.closest('[data-change]'); if (el && CHANGE[el.dataset.change]) CHANGE[el.dataset.change](el); });
+
+// ---------------------------------------------------------------- monthly recap
+const shFromMonth = (y, m) => D.shifts.filter((x) => x.end != null && (() => { const d = new Date(x.start); return d.getFullYear() === y && d.getMonth() === m; })());
+function recapOf(y, m) {
+  const norm = D.settings.normHours, now = Date.now();
+  const list = shFromMonth(y, m), prev = shFromMonth(m === 0 ? y - 1 : y, (m + 11) % 12);
+  const mins = list.map((x) => shDur(x, now) / 6e4), total = mins.reduce((a, b) => a + b, 0);
+  const earned = list.reduce((a, x) => a + shEarn(x, now), 0);
+  const longest = list.slice().sort((a, b) => shDur(b) - shDur(a))[0];
+  const weeks = {}; list.forEach((x) => { const w = weekStartED(shDay(x)); weeks[w] = (weeks[w] || 0) + shDur(x) / 6e4; });
+  const bw = Object.keys(weeks).sort((a, b) => weeks[b] - weeks[a])[0];
+  const starts = {}; list.forEach((x) => { const d = new Date(x.start); const k = (Math.round((d.getHours() * 60 + d.getMinutes()) / 15) * 15) % 1440; starts[k] = (starts[k] || 0) + 1; });
+  const ts = Object.keys(starts).sort((a, b) => starts[b] - starts[a])[0];
+  const t = todayED();
+  const plans = D.plans.filter((p) => { const d = fromED(p.day); return d.getFullYear() === y && d.getMonth() === m && p.day < t; });
+  const kept = plans.filter((p) => list.some((x) => Math.abs(x.start - planStart(p)) < 3 * 36e5)).length;
+  const len = new Date(y, m + 1, 0).getDate(), nextLen = new Date(y, m + 2, 0).getDate();
+  return {
+    y, m, total, earned, shifts: list.length, avg: list.length ? total / list.length : 0,
+    night: list.filter((x) => dayOf(x.end) !== shDay(x)).length, over: mins.reduce((a, v) => a + Math.max(0, v - norm * 60), 0),
+    long: mins.filter((v) => v > norm * 60).length, norm, goal: D.settings.goalHours,
+    pct: D.settings.goalHours ? Math.floor(total * 100 / (D.settings.goalHours * 60)) : 0,
+    prevEarned: prev.reduce((a, x) => a + shEarn(x, now), 0), prevShifts: prev.length,
+    longestDay: longest ? shDay(longest) : null, longestMin: longest ? shDur(longest) / 6e4 : 0,
+    bw: bw != null ? +bw : null, bwMin: bw != null ? weeks[bw] : 0, planTotal: plans.length, planKept: kept,
+    topStart: ts != null ? +ts : null, topCount: ts != null ? starts[ts] : 0, forecast: earned / len * nextLen,
+  };
+}
+function recapComments(r) {
+  const s = S(), out = [], diff = r.total - r.goal * 60;
+  out.push(diff >= 0 ? s.cGoalOver(dur(diff)) : s.cGoalShort(dur(-diff)));
+  out.push(r.prevShifts === 0 ? s.cFirst : r.earned >= r.prevEarned ? s.cMore(money(r.earned - r.prevEarned)) : s.cLess(money(r.prevEarned - r.earned)));
+  if (r.long >= 3) out.push(s.cLong(r.long, r.norm)); else if (r.night >= 3) out.push(s.cNight(r.night));
+  out.push(s.cForecast(String(Math.round(r.forecast / 10) * 10)));
+  return out;
+}
+function vsPrev(r) {
+  if (!r.prevShifts || r.prevEarned <= 0) return null;
+  const d = r.earned - r.prevEarned, pct = d / r.prevEarned * 100, sign = d >= 0 ? '+' : '−';
+  return { up: d >= 0, text: S().vsPrev(sign + money(Math.abs(d)), sign + Math.abs(pct).toFixed(1).replace('.', ',') + '%', (r.m + 11) % 12) };
+}
+function recapCardHTML() {
+  const now = new Date(); if (now.getDate() > 7) return '';
+  const y = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear(), m = (now.getMonth() + 11) % 12;
+  const list = shFromMonth(y, m); if (!list.length) return '';
+  const s = S(), mins = list.reduce((a, x) => a + shDur(x) / 6e4, 0), earn = list.reduce((a, x) => a + shEarn(x), 0);
+  return `<div style="padding:16px 20px 0"><button class="row gap14 press" style="width:100%;text-align:left;padding:16px;border-radius:20px;background:var(--accSoft);border:1px solid #5A2427" data-act="openRecap" data-y="${y}" data-m="${m}">
+    <span style="width:48px;height:48px;border-radius:14px;background:var(--acc);display:flex;align-items:center;justify-content:center;flex-shrink:0">${ic('trophy', 26, '#fff')}</span>
+    <span class="grow col gap4"><b style="font-size:16px">${s.recapReady(s.monthsGen[m])}</b><span style="font-size:13px;color:#E8B4B6;line-height:17px">${s.recapCardSub(money(earn), Math.floor(mins / 60) + ' ' + s.h, s.shiftsWord(list.length))}</span></span>
+    ${ic('right', 18, '#FF8A8A')}</button></div>`;
+}
+const RECAP_BG = ['#3A1416', '#141B2E', '#2A2110', '#1A1A1A'];
+let rc = null;
+function recapSlideHTML(r, i) {
+  const s = S(), W = 'rgba(255,255,255,', mname = s.monthsNom[r.m].toLowerCase();
+  const tile = (l, v, red) => `<div class="col" style="background:${W}.07);border-radius:16px;padding:14px"><span style="font-size:12px;color:${W}.6)">${l}</span><span class="num" style="font-size:26px;${red ? 'color:#FF8A8A' : ''}">${v}</span></div>`;
+  const rec = (icn, tint, l, v, right) => `<div class="row gap14" style="background:${W}.07);border-radius:18px;padding:14px"><span style="width:42px;height:42px;border-radius:12px;background:${tint}2E;display:flex;align-items:center;justify-content:center">${ic(icn, 22, tint)}</span>
+    <span class="grow col"><span style="font-size:12px;color:${W}.6)">${l}</span><b style="font-size:16px;font-weight:600">${v}</b></span><span class="num" style="font-size:20px">${right}</span></div>`;
+  if (i === 0) {
+    const v = vsPrev(r);
+    return `<div class="col gap10"><span style="font-size:15px;color:#FFB4B6;font-weight:600">${esc(s.recapHello(D.profile.name, mname))}</span>
+      <span style="font-size:22px;font-weight:600;color:${W}.8)">${s.workedLabel}</span>
+      <div class="row gap10" style="align-items:baseline"><span class="num" style="font-size:84px;line-height:88px;letter-spacing:-3px">${Math.floor(r.total / 60)}</span><span class="num" style="font-size:30px;color:${W}.75)">${s.h} ${pad(Math.round(r.total) % 60)} ${s.m}</span></div>
+      <span style="font-size:14px;color:${W}.65)">${s.shiftsAvg(s.shiftsWord(r.shifts), dur(r.avg))}</span>
+      <div style="height:1px;background:${W}.15);margin:16px 0 8px"></div>
+      <span style="font-size:22px;font-weight:600;color:${W}.8)">${s.andEarned}</span>
+      <span class="num" style="font-size:56px;line-height:60px;letter-spacing:-2px;color:var(--green)">${money(r.earned)} ₼</span>
+      ${v ? `<span style="align-self:flex-start;padding:8px 14px;border-radius:20px;font-size:14px;font-weight:600;background:${v.up ? 'rgba(74,222,128,.14);color:var(--green)' : 'rgba(255,138,138,.14);color:#FF8A8A'}">${v.text}</span>` : ''}</div>`;
+  }
+  if (i === 1) {
+    const diff = r.total - r.goal * 60, C = 2 * Math.PI * 56, p = Math.min(1, r.pct / 100);
+    return `<div class="col gap16"><span style="font-size:15px;color:#A9C4FF;font-weight:600">${s.timeAtWork}</span>
+      <div class="row gap16"><div style="position:relative;width:132px;height:132px;flex-shrink:0"><svg width="132" height="132" viewBox="0 0 132 132"><circle cx="66" cy="66" r="56" fill="none" stroke="${W}.15)" stroke-width="12"/>
+        <circle cx="66" cy="66" r="56" fill="none" stroke="#4ADE80" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(p * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 66 66)"/></svg>
+        <div class="col ac jc" style="position:absolute;inset:0"><span class="num" style="font-size:30px">${r.pct}%</span><span style="font-size:11px;color:${W}.65)">${s.goalOf(r.goal)}</span></div></div>
+        <div class="col"><span class="num" style="font-size:42px;line-height:46px">${Math.floor(r.total / 60)} ${s.h}</span><span style="font-size:15px;color:${W}.7)">${pad(Math.round(r.total) % 60)} ${s.m}</span>
+        <span style="font-size:13px;font-weight:600;margin-top:6px;color:${diff >= 0 ? 'var(--green)' : 'var(--amber)'}">${diff >= 0 ? s.goalOverBy(dur(diff)) : s.goalShortBy(dur(-diff))}</span></div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${tile(s.shiftsCount, r.shifts)}${tile(s.average, hm(r.avg))}${tile(s.nightShiftsLabel, r.night)}${tile(s.overNorm(r.norm), '+' + hm(r.over), true)}</div></div>`;
+  }
+  if (i === 2) {
+    return `<div class="col gap12"><span style="font-size:15px;color:#F5C97A;font-weight:600">${s.recordsLabel}</span>
+      <span style="font-size:30px;font-weight:700;line-height:36px;margin-bottom:6px">${s.recordsTitle(mname)}</span>
+      ${r.longestDay != null ? rec('timer', '#F5B83D', s.longestShift, dayMonth(r.longestDay), hm(r.longestMin)) : ''}
+      ${r.bw != null ? rec('chart', '#FF6B6B', s.busiestWeek, `${fromED(r.bw).getDate()} – ${dayMonth(r.bw + 6)}`, hm(r.bwMin)) : ''}
+      ${r.planTotal ? rec('cal', '#8FB3FF', s.bySchedule, s.keptOf(r.planKept, r.planTotal), Math.round(r.planKept * 100 / r.planTotal) + '%') : ''}
+      ${r.topStart != null ? rec('check', '#4ADE80', s.mostStart, s.atTime(minToTime(r.topStart)), r.topCount + '×') : ''}</div>`;
+  }
+  return `<div class="col gap12"><span style="font-size:15px;color:#FFB4B6;font-weight:600">${s.commentsLabel}</span>
+    <span style="font-size:28px;font-weight:700;line-height:34px;margin-bottom:6px">${s.noticed}</span>
+    ${recapComments(r).map((c) => `<div style="background:${W}.08);border-radius:20px 20px 20px 6px;padding:14px 16px;font-size:15px;line-height:22px">${esc(c)}</div>`).join('')}</div>`;
+}
+function renderRecap() {
+  const s = S(), r = rc.r, i = rc.i, last = i === 3;
+  openModal(`<div class="full" style="background:${RECAP_BG[i]};transition:background .5s;animation:none">
+    <div style="position:absolute;left:16px;right:16px;top:calc(var(--sat) + 12px);display:flex;gap:5px;z-index:3">${[0, 1, 2, 3].map((k) => `<div style="flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.22);overflow:hidden"><div style="height:3px;background:#fff;width:${k <= i ? 100 : 0}%;transition:width .35s"></div></div>`).join('')}</div>
+    <div class="row gap10" style="position:absolute;left:20px;right:12px;top:calc(var(--sat) + 26px);z-index:3">
+      <span style="width:30px;height:30px;border-radius:9px;background:var(--acc);display:flex;align-items:center;justify-content:center">${ic('timer', 18, '#fff')}</span>
+      <span class="grow col"><b style="font-size:13px">${s.recapHeader(s.monthsGen[r.m])}</b><span style="font-size:11px;color:rgba(255,255,255,.6)">${s.appName} · ${r.y}</span></span>
+      <button class="press" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center" data-act="closeModal" aria-label="${s.close}">${ic('close', 22, '#fff')}</button></div>
+    <button aria-label="back" data-act="rcPrev" style="position:absolute;left:0;top:calc(var(--sat) + 90px);bottom:calc(110px + var(--sab));width:35%;z-index:2"></button>
+    <button aria-label="next" data-act="rcNext" style="position:absolute;right:0;top:calc(var(--sat) + 90px);bottom:calc(110px + var(--sab));width:65%;z-index:2"></button>
+    <div class="fade-up" style="position:absolute;left:26px;right:26px;top:calc(var(--sat) + 96px);bottom:calc(110px + var(--sab));display:flex;flex-direction:column;justify-content:center;overflow:hidden">${recapSlideHTML(r, i)}</div>
+    <div class="row gap10" style="position:absolute;left:20px;right:20px;bottom:calc(22px + var(--sab));z-index:3">
+      <button class="btn2 press" style="height:56px;border-radius:28px;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.25)" data-act="rcShare">${ic('share', 18, '#fff')}${s.share}</button>
+      <button class="btn press" style="height:56px;border-radius:28px;background:#fff;color:#121212" data-act="${last ? 'closeModal' : 'rcNext'}">${last ? s.doneBtn : s.tutNext + ' ' + ic('arrow', 18, '#121212')}</button></div></div>`);
+}
+function drawRecapCard(r, i) {
+  const s = S(), Wd = 1080, Hd = 1350, P = 84, c = document.createElement('canvas'); c.width = Wd; c.height = Hd;
+  const g = c.getContext('2d'), SYS = '-apple-system, BlinkMacSystemFont, Roboto, sans-serif';
+  const txt = (t, x, y, size, color, weight = 400, align = 'left', num = false) => { g.font = `${weight} ${size}px ${num ? 'SG, ' + SYS : SYS}`; g.fillStyle = color; g.textAlign = align; g.fillText(t, x, y); };
+  const wrap = (t, x, y, maxW, size, lh, color) => { g.font = `400 ${size}px ${SYS}`; const words = t.split(' '); let line = '', yy = y; const lines = [];
+    words.forEach((w) => { const test = line ? line + ' ' + w : w; if (g.measureText(test).width > maxW && line) { lines.push(line); line = w; } else line = test; }); if (line) lines.push(line);
+    lines.forEach((l) => { txt(l, x, yy, size, color); yy += lh; }); return lines.length * lh; };
+  g.fillStyle = RECAP_BG[i]; g.fillRect(0, 0, Wd, Hd);
+  txt(`${D.profile.name} ${D.profile.surname}`.trim(), P, 130, 48, '#fff', 700);
+  txt(`${s.recapHeader(s.monthsGen[r.m])} ${r.y}`, P, 182, 30, 'rgba(255,255,255,.65)');
+  txt('KFC Work', Wd - P, 130, 44, '#FF6B6B', 700, 'right'); txt(s.appName, Wd - P, 182, 28, 'rgba(255,255,255,.65)', 400, 'right');
+  let y = 360; const line = (t, size, color, w = 400, gap = 24, num = false) => { txt(t, P, y + size, size, color, w, 'left', num); y += size + gap; };
+  if (i === 0) {
+    line(s.workedLabel, 44, 'rgba(255,255,255,.8)', 700, 30);
+    line(`${Math.floor(r.total / 60)} ${s.h} ${pad(Math.round(r.total) % 60)} ${s.m}`, 150, '#fff', 600, 30, true);
+    line(s.shiftsAvg(s.shiftsWord(r.shifts), dur(r.avg)), 34, 'rgba(255,255,255,.65)', 400, 90);
+    line(s.andEarned, 44, 'rgba(255,255,255,.8)', 700, 30);
+    line(money(r.earned) + ' ₼', 120, '#4ADE80', 600, 30, true);
+    const v = vsPrev(r); if (v) line(v.text, 34, v.up ? '#4ADE80' : '#FF8A8A');
+  } else if (i === 1) {
+    const diff = r.total - r.goal * 60;
+    line(s.timeAtWork, 40, '#A9C4FF', 700, 40);
+    line(`${Math.floor(r.total / 60)} ${s.h} ${pad(Math.round(r.total) % 60)} ${s.m}`, 120, '#fff', 600, 26, true);
+    line(`${r.pct}% · ${diff >= 0 ? s.goalOverBy(dur(diff)) : s.goalShortBy(dur(-diff))}`, 36, diff >= 0 ? '#4ADE80' : '#F5B83D', 400, 70);
+    [[s.shiftsCount, String(r.shifts)], [s.average, hm(r.avg)], [s.nightShiftsLabel, String(r.night)], [s.overNorm(r.norm), '+' + hm(r.over)]].forEach(([l, v]) => {
+      txt(l, P, y + 40, 36, 'rgba(255,255,255,.65)'); txt(v, Wd - P, y + 44, 52, '#fff', 600, 'right', true); y += 100; });
+  } else if (i === 2) {
+    line(s.recordsLabel, 40, '#F5C97A', 700, 60);
+    const rows = [];
+    if (r.longestDay != null) rows.push([s.longestShift, dayMonth(r.longestDay), hm(r.longestMin)]);
+    if (r.bw != null) rows.push([s.busiestWeek, `${fromED(r.bw).getDate()} – ${dayMonth(r.bw + 6)}`, hm(r.bwMin)]);
+    if (r.planTotal) rows.push([s.bySchedule, s.keptOf(r.planKept, r.planTotal), Math.round(r.planKept * 100 / r.planTotal) + '%']);
+    if (r.topStart != null) rows.push([s.mostStart, s.atTime(minToTime(r.topStart)), r.topCount + '×']);
+    rows.forEach(([l, v, rt]) => { txt(l, P, y + 34, 32, 'rgba(255,255,255,.65)'); txt(v, P, y + 86, 42, '#fff', 700); txt(rt, Wd - P, y + 80, 56, '#fff', 600, 'right', true); y += 160; });
+  } else {
+    line(s.noticed, 56, '#fff', 700, 50);
+    recapComments(r).forEach((t) => {
+      g.font = `400 38px ${SYS}`; const tmp = y + 28 + 38;
+      const words = t.split(' '); let ln = '', n = 1; words.forEach((w) => { const tst = ln ? ln + ' ' + w : w; if (g.measureText(tst).width > Wd - 2 * P - 64 && ln) { n++; ln = w; } else ln = tst; });
+      const bh = n * 50 + 46; g.fillStyle = 'rgba(255,255,255,.1)'; g.beginPath(); if (g.roundRect) g.roundRect(P, y, Wd - 2 * P, bh, 36); else g.rect(P, y, Wd - 2 * P, bh); g.fill();
+      wrap(t, P + 32, tmp, Wd - 2 * P - 64, 38, 50, '#fff'); y += bh + 26;
+    });
+  }
+  txt(`${s.appName} · KFC Work`, Wd / 2, Hd - 56, 26, 'rgba(255,255,255,.4)', 400, 'center');
+  return c;
+}
+
+// ---------------------------------------------------------------- hours calculator
+let calcSt = null;
+const spanMin = (a, b) => (b <= a ? b + 1440 - a : b - a);
+const decH = (m) => (m / 60).toFixed(2).replace(/\.?0+$/, '').replace('.', ',');
+function renderCalc() {
+  const s = S(), rate = rateOf(D.profile.position), norm = D.settings.normHours * 60, c = calcSt;
+  let body = '';
+  if (c.mode === 0) {
+    const total = c.list.reduce((a, [x, y]) => a + spanMin(x, y), 0), normT = c.list.length * norm, over = total - normT;
+    body = `<span class="sub">${s.calcHint}</span>
+      ${c.list.map(([a, b], i) => { const m = spanMin(a, b); return `<div class="row gap6" style="background:var(--s2);border-radius:16px;padding:8px 4px 8px 10px">
+        <span style="width:24px;height:24px;border-radius:12px;background:var(--s3);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">${i + 1}</span>
+        <input type="time" class="field num" style="height:42px;padding:0 6px;font-size:16px;flex:1;min-width:0" value="${minToTime(a)}" data-change="calcA" data-i="${i}">
+        <span style="color:#5C5C5C">–</span>
+        <input type="time" class="field num" style="height:42px;padding:0 6px;font-size:16px;flex:1;min-width:0" value="${minToTime(b)}" data-change="calcB" data-i="${i}">
+        <span class="col" style="width:62px;align-items:flex-end;flex-shrink:0"><span class="num" style="font-size:17px;color:${m > norm ? '#FF8A8A' : 'var(--text)'}">${hm(m)}</span><span style="font-size:10px;color:var(--t3)">${money(m / 60 * rate)} ₼</span></span>
+        <button class="press" style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;flex-shrink:0" data-act="calcDel" data-i="${i}" aria-label="x">${ic('close', 14, 'var(--t3)')}</button></div>`; }).join('')}
+      <div class="row gap8"><button class="press row gap6 jc grow" style="height:44px;border-radius:14px;border:1px dashed #3A3A3A;font-size:14px;font-weight:600;color:#D4D4D4" data-act="calcAdd">${ic('plus', 16, '#D4D4D4')}${s.addShiftCalc}</button>
+        <button class="press num" style="height:44px;padding:0 10px;border-radius:14px;background:var(--s1);border:1px solid var(--line);font-size:12px" data-act="calcAddP" data-a="600" data-b="1080">+10–18</button>
+        <button class="press num" style="height:44px;padding:0 10px;border-radius:14px;background:var(--s1);border:1px solid var(--line);font-size:12px" data-act="calcAddP" data-a="840" data-b="1320">+14–22</button></div>
+      <div class="card2 col gap12" style="padding:16px 18px;border-radius:20px">
+        <div class="row" style="align-items:flex-end"><span class="grow col"><span class="small">${s.totalFor(s.shiftsWord(c.list.length))} · ${decH(total)} ${s.h}</span><span class="num" style="font-size:34px">${dur(total)}</span></span>
+          <span class="col" style="align-items:flex-end"><span class="small" style="color:var(--greenText)">${s.earnings}</span><span class="num" style="font-size:24px;color:var(--green)">${money(total / 60 * rate)} ₼</span></span></div>
+        <div class="row sb small"><span>${s.normTotal(dur(normT))}</span><span style="font-weight:600;color:${over > 0 ? '#FF8A8A' : over === 0 ? 'var(--green)' : 'var(--t2)'}">${over >= 0 ? s.overBy(hm(over)) : s.underBy(hm(-over))}</span></div>
+        <button class="btn press" style="height:48px" data-act="calcSave" ${c.list.length ? '' : 'disabled'}>${ic('plus', 18, '#fff')}${s.saveToHistory}</button></div>`;
+  } else if (c.mode === 1) {
+    const total = c.rows.reduce((a, b) => a + b, 0);
+    body = `<span class="sub">${s.sumHint}</span>
+      ${c.rows.map((m, i) => `<div class="row gap10"><span style="width:28px;height:28px;border-radius:14px;background:var(--s3);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">${i + 1}</span>
+        <input type="time" class="field num" style="height:50px;font-size:20px;flex:1" value="${minToTime(m)}" data-change="calcRow" data-i="${i}">
+        <button class="iconbtn press" data-act="calcRowDel" data-i="${i}" aria-label="x">${ic('close', 16, '#FF8A8A')}</button></div>`).join('')}
+      <button class="press row gap6 jc" style="height:46px;border-radius:14px;border:1px dashed #3A3A3A;font-size:14px;font-weight:600;color:#D4D4D4" data-act="calcRowAdd">${ic('plus', 16, '#D4D4D4')}${s.addRow}</button>
+      <div class="card2 row" style="padding:18px;border-radius:20px"><span class="grow col"><span class="small">${s.totalWord} · ${decH(total)} ${s.h}</span><span class="num" style="font-size:34px">${dur(total)}</span></span>
+        <span class="num" style="font-size:22px;color:var(--green)">${money(total / 60 * rate)} ₼</span></div>`;
+  } else {
+    const amt = Math.max(0, parseFloat(String(c.want).replace(',', '.')) || 0), need = Math.round(amt / rate * 60), sh = Math.ceil(need / norm);
+    const since = todayED() - 28, recent = D.shifts.filter((x) => shDay(x) >= since).length, perWeek = recent >= 4 ? recent / 4 : 5;
+    const days = sh ? Math.ceil(sh / perWeek * 7) : 0;
+    body = `<span class="sub">${s.goalHint}</span>
+      <label class="row" style="height:64px;border-radius:16px;border:1px solid var(--line);background:var(--s2);padding:0 16px"><input class="num" type="text" inputmode="decimal" id="calcWant" value="${esc(c.want)}" data-change="calcWant" style="flex:1;min-width:0;border:none;background:transparent;font-size:30px;outline:none"><span class="num" style="font-size:26px;color:var(--t2)">₼</span></label>
+      <div class="row gap8">${['100', '200', '300', '500'].map((v) => `<button class="chip press num" style="font-size:14px" data-act="calcWantP" data-v="${v}">${v}</button>`).join('')}</div>
+      <div class="card2 col gap14" style="padding:20px;border-radius:20px"><div class="col"><span class="num" style="font-size:44px">${dur(need)}</span><span class="sub">${s.needAtRate(money(rate))}</span></div>
+        <div style="height:1px;background:var(--line)"></div>
+        <div class="row gap12"><span style="width:40px;height:40px;border-radius:12px;background:var(--accSoft);display:flex;align-items:center;justify-content:center">${ic('cal', 20, 'var(--accHi)')}</span><span class="grow" style="font-size:15px">${s.shiftsOf(s.shiftsWord(sh), D.settings.normHours)}</span></div>
+        <div class="row gap12"><span style="width:40px;height:40px;border-radius:12px;background:var(--greenBg);display:flex;align-items:center;justify-content:center">${ic('chart', 20, 'var(--green)')}</span><span class="grow" style="font-size:15px">${s.inYourPace(days)}</span></div></div>`;
+  }
+  openModal(`<div class="full" style="animation:none"><div class="scroll" style="padding:20px 20px calc(24px + var(--sab))"><div class="col gap16">
+    <div class="row gap12"><button class="iconbtn press" data-act="closeModal">${ic('left', 20, 'var(--text)')}</button>
+      <div class="col"><b style="font-size:20px">${s.calcTitle}</b><span class="small">${posName(D.profile.position)} · ${money(rate)} ₼ ${s.perHour}</span></div></div>
+    ${seg(s.calcModes, c.mode, 'calcMode')}
+    <div class="col gap10 fade-up" key="${c.mode}">${body}</div></div></div></div>`);
+}
+
+Object.assign(ACT, {
+  openRecap: (el) => { rc = { r: recapOf(+el.dataset.y, +el.dataset.m), i: 0 }; renderRecap(); },
+  rcNext: () => { if (rc.i < 3) { rc.i++; renderRecap(); } },
+  rcPrev: () => { if (rc.i > 0) { rc.i--; renderRecap(); } },
+  rcShare: () => { drawRecapCard(rc.r, rc.i).toBlob((b) => shareBlob(b, `ucet-smen-itogi-${rc.r.y}-${pad(rc.r.m + 1)}-${rc.i + 1}.png`), 'image/png'); },
+  calc: () => { calcSt = calcSt || { mode: 0, list: [[600, 1080]], rows: [480], want: '300' }; renderCalc(); },
+  calcMode: (el) => { calcSt.mode = +el.dataset.i; renderCalc(); },
+  calcDel: (el) => { calcSt.list.splice(+el.dataset.i, 1); renderCalc(); },
+  calcAdd: () => { const l = calcSt.list; l.push(l.length ? l[l.length - 1].slice() : [600, 1080]); renderCalc(); },
+  calcAddP: (el) => { calcSt.list.push([+el.dataset.a, +el.dataset.b]); renderCalc(); },
+  calcRowDel: (el) => { calcSt.rows.splice(+el.dataset.i, 1); renderCalc(); },
+  calcRowAdd: () => { calcSt.rows.push(480); renderCalc(); },
+  calcWantP: (el) => { calcSt.want = el.dataset.v; renderCalc(); },
+  calcSave: () => {
+    const s = S(), n = calcSt.list.length, first = todayED() - (n - 1);
+    confirmDialog(s.saveHistTitle, `${esc(s.saveHistText)}<input type="date" class="field" id="calcDate" style="margin-top:12px" value="${edToISO(first)}">`, s.saveToHistory, () => {}, false);
+    $('[data-act=confirmOk]').dataset.act = 'calcSaveOk';
+  },
+  calcSaveOk: () => {
+    const v = $('#calcDate').value, start = v ? isoToED(v) : todayED(), rate = rateOf(D.profile.position);
+    calcSt.list.forEach(([a, b], k) => { const st = startOfED(start + k) + a * 6e4; D.shifts.push({ id: newId(), start: st, end: st + spanMin(a, b) * 6e4, note: '', manual: true, rate }); });
+    save(); closeModal(); refresh(); toast(S().savedToHistory);
+  },
+});
+Object.assign(CHANGE, {
+  calcA: (el) => { calcSt.list[+el.dataset.i][0] = timeToMin(el.value); renderCalc(); },
+  calcB: (el) => { calcSt.list[+el.dataset.i][1] = timeToMin(el.value); renderCalc(); },
+  calcRow: (el) => { calcSt.rows[+el.dataset.i] = timeToMin(el.value); renderCalc(); },
+  calcWant: (el) => { calcSt.want = el.value; renderCalc(); },
+});
 
 // ---------------------------------------------------------------- start
 decideRoute();
